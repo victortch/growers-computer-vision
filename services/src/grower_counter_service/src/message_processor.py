@@ -2,10 +2,18 @@
 
 import json
 from abc import ABC, abstractmethod
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import cv2
+import numpy as np
+from quality_check import (
+    QualityCheckResult,
+    filter_boxes_inside_plate,
+    read_image_bgr,
+    run_quality_check,
+)
 from size_processing_functions import (
     convert_non_ascending_rgb_to_black,
     convert_to_binary,
@@ -41,12 +49,17 @@ class MessageProcessor(ABC):
 class YoloInferenceProcessor(MessageProcessor):
     """A concrete message processor for YOLO model inference."""
 
-    def __init__(self, model_location: Path, conf_threshold: float = DEFAULT_CONF_THRESHOLD) -> None:
+    def __init__(
+        self,
+        model_location: Path,
+        conf_threshold: float = DEFAULT_CONF_THRESHOLD,
+        model: YOLO | None = None,
+    ) -> None:
         """Constructor for the inference processor.
 
         :param model_location: Denotes the path to the model to be loaded by YOLO
         """
-        self.model = YOLO(model_location)
+        self.model = model if model is not None else YOLO(model_location)
         self.conf_threshold = conf_threshold
 
     def process_message(self, message: dict[str, Any]) -> str:
@@ -64,19 +77,43 @@ class YoloInferenceProcessor(MessageProcessor):
 
         LOGGER.info(f"Reading image from {file_location}")
 
-        image = cv2.imread(file_location)
+        image = read_image_bgr(file_location)
 
-        larvae_locations = self.get_larvae_locations(image)
+        quality_check_result = self.run_quality_check(image)
+        message.update(
+            {
+                "quality_check_passed": quality_check_result.passed,
+                "quality_check_issues": quality_check_result.issues,
+            }
+        )
+
+        if not quality_check_result.passed or quality_check_result.center is None or quality_check_result.radius is None:
+            message["quality_check_message"] = (
+                "❌ Image failed quality checks. Please address the issues and resubmit."
+            )
+            message["quality_check_details"] = asdict(quality_check_result)
+            return json.dumps(message)
+
+        larvae_locations = self.get_larvae_locations(
+            image, quality_check_result.center, quality_check_result.radius
+        )
         contour_sizes, contour_centers = self.get_larvae_contours(image, larvae_locations)
 
         message["larvae_locations"] = larvae_locations
         message["larvae_count"] = len(larvae_locations)
         # message["contour_centers"] = contour_centers
         message["contour_sizes"] = sum(contour_sizes) / 244904
+        message["plate_center"] = quality_check_result.center
+        message["plate_radius"] = quality_check_result.radius
 
         return json.dumps(message)
 
-    def get_larvae_locations(self, image: cv2.typing.MatLike) -> list[list[float]]:
+    def get_larvae_locations(
+        self,
+        image: cv2.typing.MatLike,
+        plate_center: tuple[float, float],
+        plate_radius: float,
+    ) -> list[list[float]]:
         """Invokes the YOLO algorithm to detect larvae location and returns a list of coordinates for larvae bboxes.
 
         :param image: a cv2 image
@@ -85,7 +122,20 @@ class YoloInferenceProcessor(MessageProcessor):
         LOGGER.info("Extracting larvae locations from image")
         results = self.model(image, conf=self.conf_threshold)
         LOGGER.info("Larvae locations extracted")
-        return [box.xyxy[0].tolist() for box in results[0].boxes]
+
+        if len(results[0].boxes):
+            boxes_xyxy = results[0].boxes.xyxy.cpu().numpy()
+        else:
+            boxes_xyxy = np.empty((0, 4), dtype=float)
+
+        filtered_boxes = filter_boxes_inside_plate(boxes_xyxy, plate_center, plate_radius)
+        return filtered_boxes.tolist()
+
+    @staticmethod
+    def run_quality_check(image: cv2.typing.MatLike) -> QualityCheckResult:
+        """Run the full quality check pipeline."""
+
+        return run_quality_check(image)
 
     @staticmethod
     def get_larvae_contours(image: cv2.typing.MatLike, larvae_locations: list[list[float]]) \
