@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mosquitto-smartlab
+  namespace: mosquitto-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mosquitto-smartlab
+  template:
+    metadata:
+      labels:
+        app: mosquitto-smartlab
+    spec:
+      volumes:
+        - name: config
+          configMap:
+            name: mosquitto-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: mosquitto-data
+        - name: log
+      containers:
+        - name: mosquitto-smartlab
+          image: eclipse-mosquitto:latest
+          ports:
+            - containerPort: 1883
+              protocol: TCP
+          resources: {}
+          volumeMounts:
+            - name: config
+              mountPath: /mosquitto/config/
+            - name: data
+              mountPath: /mosquitto/data
+            - name: log
+              mountPath: /mosquitto/log
+          imagePullPolicy: IfNotPresent
+      restartPolicy: Always

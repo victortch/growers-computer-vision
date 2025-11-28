@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+  {{- include "postgresql-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.Deploy.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "postgresql-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "postgresql-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - args: {{- toYaml .Values.Deploy.postgres.args | nindent 8 }}
+        env:
+        - name: POSTGRES_USER
+          value: {{ quote .Values.Deploy.postgres.env.postgresUser }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: PASSWORD
+              name: pw-postgresql
+        - name: POSTGRES_DB
+          value: {{ quote .Values.Deploy.postgres.env.postgresDb }}
+        - name: PG_DATA
+          value: {{ quote .Values.Deploy.postgres.env.pgData }}
+        - name: PG_LOG
+          value: {{ quote .Values.Deploy.postgres.env.pgLog }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.Deploy.postgres.env.kubernetesClusterDomain }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.Deploy.postgres.image.repository }}:{{ .Values.Deploy.postgres.image.tag
+          | default .Chart.AppVersion }}
+        name: postgres
+        resources: {}
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: postgres-data-smartlab
+        - mountPath: /var/lib/postgresql/logs
+          name: postgres-logs-smartlab
+        - mountPath: /var/lib/postgresql/backup
+          name: postgres-backup-smartlab
+        - mountPath: /var/lib/postgresql/backup/exports
+          name: postgresql-export-smartlab
+      restartPolicy: Always
+      securityContext: {{- toYaml .Values.Deploy.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - name: postgres-data-smartlab
+        persistentVolumeClaim:
+          claimName: postgresql-data-smartlab
+      - name: postgres-backup-smartlab
+        persistentVolumeClaim:
+          claimName: postgresql-backup-smartlab
+      - name: postgresql-export-smartlab
+        persistentVolumeClaim:
+          claimName: postgresql-export-smartlab
+      - name: postgres-logs-smartlab
+        persistentVolumeClaim:
+          claimName: postgresql-logs-smartlab

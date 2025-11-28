@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excel-writer-smartlab
+  namespace: excel-writer-smartlab
+  labels:
+    app: excel-writer-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: excel-writer-smartlab
+  template:
+    metadata:
+      labels:
+        app: excel-writer-smartlab
+    spec:
+      volumes:
+        - name: smartlab-images
+          hostPath:
+            path: /mnt/share/smartlab
+      containers:
+        - name: excel-writer-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/excel-writer-smartlab:r57.c37afa4
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: smartlab-images
+              mountPath: "/smartlab"
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_INPUT_TOPIC
+              value: "grower_counter"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+            - name: DESTINATION_LOCATION
+              value: "/smartlab"
+          resources: { }
+      imagePullSecrets:
+        - name: gar-creds

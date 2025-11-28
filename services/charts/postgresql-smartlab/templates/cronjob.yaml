@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgresql-backup-smartlab
+  labels:
+  {{- include "postgresql-smartlab.labels" . | nindent 4 }}
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - command:
+            - /bin/sh
+            - -c
+            - pg_dump -h $PGHOST -U $PGUSER -F t $PGDATABASE > /backup/pgsql-backup-$(date
+              +%Y-%m-%d).dump
+            env:
+            - name: PGHOST
+              value: {{ quote .Values.backupCronjob.pgsqlBackup.env.pghost }}
+            - name: PGUSER
+              value: {{ quote .Values.backupCronjob.pgsqlBackup.env.pguser }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: PASSWORD
+                  name: pw-postgresql
+            - name: PGDATABASE
+              value: {{ quote .Values.backupCronjob.pgsqlBackup.env.pgdatabase }}
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: {{ quote .Values.kubernetesClusterDomain }}
+            image: {{ .Values.backupCronjob.pgsqlBackup.image.repository }}:{{ .Values.backupCronjob.pgsqlBackup.image.tag
+              | default .Chart.AppVersion }}
+            imagePullPolicy: {{ .Values.backupCronjob.pgsqlBackup.imagePullPolicy
+              }}
+            name: pgsql-backup
+            resources: {}
+            volumeMounts:
+            - mountPath: /backup
+              name: postgres-backup-smartlab
+          restartPolicy: Never
+          volumes:
+          - name: postgres-backup-smartlab
+            persistentVolumeClaim:
+              claimName: postgresql-backup-smartlab
+  schedule: {{ .Values.backupCronjob.schedule | quote }}
+  successfulJobsHistoryLimit: {{ .Values.backupCronjob.successfulJobLimit
+    }}
+  failedJobsHistoryLimit: {{ .Values.backupCronjob.failedJobLimit
+    }}

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-api-smartlab
+  labels:
+    app: backend-api-smartlab
+  {{- include "backend-api-smartlab.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.backendApiSmartlab.type }}
+  selector:
+    app: backend-api-smartlab
+  {{- include "backend-api-smartlab.selectorLabels" . | nindent 4 }}
+  ports:
+	{{- .Values.backendApiSmartlab.ports | toYaml | nindent 2 }}

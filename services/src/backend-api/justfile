@@ -1,0 +1,134 @@
+# Add sh to your path as described here https://github.com/casey/just/blob/master/README.md#prerequisites
+# The sh shell is probably a much easier solution compatibility-wise
+set fallback
+set windows-shell := ["sh.exe", "-c"]
+PYTHON := if os() == "windows" { "py" } else { "python3" }
+EXPECTED_PYTHON_VERSION := "3.12"
+CURRENT_PYTHON_VERSION := if os() == "windows" { `py --version` } else { `python3 --version` }
+PYTHON_VALIDATION_REGEX := EXPECTED_PYTHON_VERSION + '.+'
+IS_CORRECT_PYTHON_VERSION := if CURRENT_PYTHON_VERSION =~ PYTHON_VALIDATION_REGEX {"true"} else {"false"}
+
+VENV := justfile_directory() + '/.venv'
+SERVICE_NAME := file_stem(justfile_directory())
+DEV_DEPENDENCIES_LOCATION := parent_directory(justfile_directory())
+VENV_BIN := justfile_directory() + if os() == "windows" {'/.venv/Scripts'} else {'/.venv/bin'}
+SOURCE := justfile_directory() + '/src'
+TF := justfile_directory() + '/tf'
+BUILD_DIR := justfile_directory() + '/build'
+REQUIREMENTS_DIR := justfile_directory() + '/requirements'
+PIPTOOLS_VERSION := "7.4.0"
+REQUIREMENTS_FILE_NAME := "requirements.txt"
+REQUIREMENTS_DEV_FILE_NAME := "requirements-dev.txt"
+LOCAL_DOCKERFILE_PATH := justfile_directory() + "/Dockerfile"
+REGION := "europe-west3"
+
+
+@default:
+  just --list
+
+@artifact:
+  echo "Downloading ML artifact"
+  gcloud artifacts files download
+
+@check:
+  "{{VENV_BIN}}/ruff" check .
+  echo "linting: OK ✅"
+
+@fix:
+  "{{VENV_BIN}}/ruff" check . --fix
+  echo "Fixing: OK ✅"
+
+@format:
+  "{{VENV_BIN}}/ruff" format .
+  echo "formatting: OK ✅"
+
+@test:
+  "{{VENV_BIN}}/pytest" . --cov-config "{{DEV_DEPENDENCIES_LOCATION}}/pyproject.toml"
+  echo "tests: OK ✅"
+
+@typecheck:
+  "{{VENV_BIN}}/mypy" . --config-file "{{DEV_DEPENDENCIES_LOCATION}}/pyproject.toml"
+  echo "tests: OK ✅"
+
+@lint:
+  just format
+  just check
+  just typecheck
+
+@clean:
+  echo "Removing virtual environment..."
+  rm -rf "{{VENV}}"
+  echo "Removing requirements folder..."
+  rm -rf "{{REQUIREMENTS_DIR}}"
+  echo "Removing build folder..."
+  rm -rf "{{BUILD_DIR}}"
+  echo "Removing local deps folder..."
+  rm -rf "{{SOURCE}}"/local_*
+  echo "Environment cleaned ✅"
+
+@build DOCKERFILE_PATH=LOCAL_DOCKERFILE_PATH LOCAL_TAG="latest":
+  docker build . -f {{LOCAL_DOCKERFILE_PATH}} -t {{SERVICE_NAME}}:{{LOCAL_TAG}}
+
+DOCKER_RUNNING := `docker info &> /dev/null; echo $?`
+[private]
+@_check_docker_is_running:
+  # Utility to check if Docker is up and running
+  echo {{ if DOCKER_RUNNING == "0" {"Docker found!"} else {error("Docker is required for this command. Please run Docker and try again.")} }}
+
+GCLOUD_INSTALLED := `gcloud --version &> /dev/null; echo $?`
+[private]
+@_check_gcloud_is_installed:
+  # Utility to check if gcloud cli is installed
+  echo {{ if GCLOUD_INSTALLED == "0" {"GCloud found!"} else {error("Gcloud CLI is required for this command. Please install and try again.")} }}
+
+[private]
+@_setup_deploy LOCAL_TAG="0.0.1":
+  # Sets up the deployment process by checking if the image about to be pushed exists as well as adding repo to docker
+  echo "Checking if local image exists {{SERVICE_NAME}}:{{LOCAL_TAG}}"
+  docker image inspect --format="Image exists" {{SERVICE_NAME}}:{{LOCAL_TAG}}
+
+  echo "Adding Docker configuration for Artifact Registry"
+  gcloud auth configure-docker {{REGION}}-docker.pkg.dev
+
+[private]
+@_run_setup LOCAL_TAG:
+  # Utility to run all setup steps
+  just _check_gcloud_is_installed
+  just _check_docker_is_running
+  just _setup_deploy "{{LOCAL_TAG}}"
+
+@deploy ENVIRONMENT="nsk-dev-multi-ops-n-0sty" LOCAL_TAG="latest": (_setup_deploy LOCAL_TAG)
+  #!/usr/bin/env bash
+  # Checks the current branch and if there are changes to it regarding the pipeline and if so runs the deploy
+  if [[ $(git branch --show-current) == "main" ]]; then
+    git diff --quiet main~1 main -- .;
+  else
+    git diff --quiet HEAD main -- .;
+  fi
+
+  has_changed=$?
+
+  if [[ ${has_changed} -eq 0 ]]; then
+    echo "No changes found in training folder. Skipping container deploy.";
+  else
+    echo "Changes found. Redeploying container";
+    just _deploy_container "{{LOCAL_TAG}}" "{{ENVIRONMENT}}";
+  fi
+
+
+[private]
+@_push_image LOCAL_NAME LOCAL_TAG REMOTE_NAME REMOTE_TAG:
+  # Tags and pushes a local image to a remote repository
+  echo "Pushing image {{LOCAL_NAME}}:{{LOCAL_TAG}} to {{REMOTE_NAME}}:{{REMOTE_TAG}}"
+  docker tag {{LOCAL_NAME}}:{{LOCAL_TAG}} {{REMOTE_NAME}}:{{REMOTE_TAG}}
+  docker push {{REMOTE_NAME}}:{{REMOTE_TAG}}
+
+CURRENT_REV := `echo r$(git rev-list --count HEAD).$(git rev-parse --short=7 HEAD)`
+[private]
+@_deploy_container LOCAL_TAG="latest" ENVIRONMENT="nsk-dev-multi-ops-n-0sty":
+   # Orchestrates the deployment by:
+   # 1. Pushes a local image with staging and current revision tags
+   # 2. Tags the image with latest and pushes it with the corresponding latest template
+
+
+   just _push_image "{{SERVICE_NAME}}" "{{LOCAL_TAG}}" "europe-west3-docker.pkg.dev/{{ENVIRONMENT}}/gcf-artifacts/{{SERVICE_NAME}}" {{CURRENT_REV}}

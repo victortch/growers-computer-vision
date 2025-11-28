@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgresql-smartlab
+  namespace: postgresql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17
+          args:
+            - -c
+            - log_directory=/var/lib/postgresql/logs
+            - -c
+            - logging_collector=on
+            - -c
+            - log_filename='postgresql-%Y-%m-%d.log'
+            - -c
+            - data_directory=/var/lib/postgresql/data
+          env:
+            - name: POSTGRES_USER
+              value: "smartlab"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pw-postgresql
+                  key: PASSWORD
+            - name: POSTGRES_DB
+              value: "smartlabdb"
+            - name: PG_DATA
+              value: "/var/lib/postgresql/data"
+            - name: PG_LOG
+              value: "/var/lib/postgresql/logs"
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: "cluster.local"
+          volumeMounts:
+            - name: postgres-backup-smartlab
+              mountPath: /var/lib/postgresql/backup/exports
+              subPath: exports
+            - name: postgres-data-smartlab
+              mountPath: /var/lib/postgresql/data
+            - name: postgres-logs-smartlab
+              mountPath: /var/lib/postgresql/logs
+            - name: postgres-backup-smartlab
+              mountPath: /var/lib/postgresql/backup
+      restartPolicy: Always
+      securityContext:
+        fsGroup: 999
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: postgres-data-smartlab
+          persistentVolumeClaim:
+            claimName: postgresql-data-smartlab
+        - name: postgres-backup-smartlab
+          persistentVolumeClaim:
+            claimName: postgresql-backup-smartlab
+        - name: postgres-logs-smartlab
+          persistentVolumeClaim:
+            claimName: postgresql-logs-smartlab

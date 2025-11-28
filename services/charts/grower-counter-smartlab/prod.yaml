@@ -1,0 +1,23 @@
+name: grower-counter-smartlab
+growerCounterSmartlab:
+  growerCounterSmartlab:
+    env:
+      mqttAlarmTopic: alarm
+      mqttHostname: mosquitto-smartlab
+      mqttInputTopic: images
+      mqttOutputTopic: grower_counter
+      mqttPort: "1883"
+    image:
+      repository: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/grower_counter_service
+      tag: r297.386bcb8
+    imagePullPolicy: Always
+  ports:
+  - port: 1883
+    protocol: TCP
+    targetPort: 1883
+  replicas: 1
+  type: ClusterIP
+kubernetesClusterDomain: cluster.local
+pvc:
+  imageData:
+    storageRequest: 100Gi

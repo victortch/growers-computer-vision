@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-api-smartlab
+  namespace: backend-api-smartlab
+  labels:
+    app: backend-api-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-api-smartlab
+  template:
+    metadata:
+      labels:
+        app: backend-api-smartlab
+    spec:
+      volumes:
+        - name: image-data
+          persistentVolumeClaim:
+            claimName: image-data
+      containers:
+        - name: backend-api-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/backend-api:r248.72ea070
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: image-data
+              mountPath: "/images"
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_INPUT_TOPIC
+              value: "grower_counter"
+            - name: MQTT_OUTPUT_TOPIC
+              value: "images"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+            - name: DB_HOSTNAME
+              value: "postgresql-smartlab"
+            - name: DB_USER
+              value: smartlab
+            - name: DB_NAME
+              value: "smartlabdb"
+            - name: FILE_STORAGE
+              value: "/images"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pw-postgresql
+                  key: PASSWORD
+            - name: MS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secret
+                  key: MS_SECRET_KEY
+            - name: MS_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secret
+                  key: MS_CLIENT_ID
+            - name: MS_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secret
+                  key: MS_CLIENT_SECRET
+            - name: MS_TENANT
+              valueFrom:
+                secretKeyRef:
+                  name: auth-secret
+                  key: MS_TENANT
+          resources: { }
+      imagePullSecrets:
+        - name: gar-creds

@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sts-images-smartlab
+  namespace: sts-images-smartlab
+  labels:
+    app: sts-images-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sts-images-smartlab
+  template:
+    metadata:
+      labels:
+        app: sts-images-smartlab
+    spec:
+      volumes:
+        - name: image-data
+          persistentVolumeClaim:
+            claimName: image-data
+        - name: sts-agent-creds
+          secret:
+            secretName: smartlab-agent-access-key
+      containers:
+      - name: sts-images-smartlab
+        image: gcr.io/cloud-ingest/tsop-agent:latest
+        args:
+          - --project-id=nsk-dev-smartlab-pbpd
+          - --creds-file=/secrets/nsk-dev-smartlab.json
+          - --agent-pool=smart_lab_agent_pool
+          - --hostname=smartlab-prod
+          - --agent-id-prefix=images
+        env:
+          - name: GOOGLE_APPLICATION_CREDENTIALS
+            value: /secrets/nsk-dev-smartlab.json
+        imagePullPolicy: IfNotPresent
+        resources: {}
+        volumeMounts:
+          - name: image-data
+            mountPath: "/images"
+          - name: sts-agent-creds
+            mountPath: /secrets
+            readOnly: true
+      restartPolicy: Always

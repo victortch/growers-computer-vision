@@ -1,0 +1,22 @@
+[project]
+name = "grower_counter_service"
+version = "0.0.1"
+authors = [
+    { name = "Atanas Atanasov", email = "atanas.atanasov@1crew.com" },
+]
+description = "Grower Counter Service"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    'ultralytics~=8.2.58',
+    'paho-mqtt~=2.1.0',
+    'python-dotenv~=1.0.0'
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: user-interface-smartlab-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: smartlab-dev
+  source:
+    repoURL: git@github.com:nasekomo/nsk-smartlab-edge.git
+    targetRevision: main
+    path: services/charts/user-interface-smartlab
+    helm:
+      parameters:
+        - name: image.tag
+          value: r152.208b52e
+      valueFiles:
+        - dev.yaml
+  destination:
+    server: https://78.128.35.108:6445
+    namespace: smartlab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - Validate=true
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true

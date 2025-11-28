@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app: {{ .Values.name }}
+  {{- include "user-interface-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.smartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "user-interface-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "user-interface-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: NODE_ENV
+          value: {{ quote .Values.smartlab.userInterfaceSmartlab.env.nodeEnv }}
+        - name: PORT
+          value: {{ quote .Values.smartlab.userInterfaceSmartlab.env.port }}
+        - name: NEXT_PUBLIC_SMARTLAB_API
+          value: {{ quote .Values.smartlab.userInterfaceSmartlab.env.nextPublicSmartlabApi
+            }}
+        - name: NEXT_CLUSTER_SMARTLAB_API
+          value: {{ quote .Values.smartlab.userInterfaceSmartlab.env.nextClusterSmartlabApi
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.smartlab.userInterfaceSmartlab.image.repository }}:{{ .Values.smartlab.userInterfaceSmartlab.image.tag
+          | default .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.smartlab.userInterfaceSmartlab.imagePullPolicy }}
+        name: {{ .Values.name }}
+        ports:
+        - containerPort: 3000
+        resources: {}
+      imagePullSecrets:
+      - name: gar-creds

@@ -1,0 +1,53 @@
+name: postgresql-smartlab
+backupCronjob:
+  pgsqlBackup:
+    env:
+      pgdatabase: smartlabdb
+      pghost: postgresql-smartlab.smartlab.svc.cluster.local
+      pguser: smartlab
+    image:
+      repository: postgres
+      tag: "17"
+    imagePullPolicy: IfNotPresent
+  schedule: 0 3 * * *
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+kubernetesClusterDomain: cluster.local
+postgres:
+  ports:
+  - port: 5432
+    protocol: TCP
+    targetPort: 5432
+  type: ClusterIP
+pvc:
+  Backup:
+    storageRequest: 5Gi
+  Data:
+    storageRequest: 10Gi
+  Export:
+    storageRequest: 10Gi
+  Logs:
+    storageRequest: 10Gi
+Deploy:
+  podSecurityContext:
+    fsGroup: 999
+  postgres:
+    args:
+    - -c
+    - log_directory=/var/lib/postgresql/logs
+    - -c
+    - logging_collector=on
+    - -c
+    - log_filename='postgresql-%Y-%m-%d.log'
+    - -c
+    - data_directory=/var/lib/postgresql/data
+    env:
+      kubernetesClusterDomain: cluster.local
+      pgData: /var/lib/postgresql/data
+      pgLog: /var/lib/postgresql/logs
+      postgresDb: smartlabdb
+      postgresUser: smartlab
+    image:
+      repository: postgres
+      tag: "17"
+  replicas: 1

@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgresql-export-smartlab
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: pgsql-export
+              image: postgres:17
+              env:
+                - name: PGHOST
+                  value: postgresql-smartlab.smartlab.svc.cluster.local
+                - name: PGUSER
+                  value: smartlab
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pw-postgresql
+                      key: PASSWORD
+                - name: PGDATABASE
+                  value: smartlabdb
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                    psql -h $PGHOST -U $PGUSER -d $PGDATABASE -c "\COPY (SELECT * FROM public.sample WHERE updated_at::date = CURRENT_DATE - 1) TO '/backup/exports/export_sample_$(date +\%Y-\%m-\%d_\%H-%M).csv' WITH CSV HEADER"
+                    psql -h $PGHOST -U $PGUSER -d $PGDATABASE -c "\COPY (SELECT * FROM public.sampleimage WHERE created_at::date = CURRENT_DATE - 1) TO '/backup/exports/export_sampleimage_$(date +\%Y-\%m-\%d_\%H-%M).csv' WITH CSV HEADER"
+
+              volumeMounts:
+                - name: postgres-data-smartlab
+                  mountPath: /exports
+          volumes:
+            - name: postgres-data-smartlab
+              persistentVolumeClaim:
+                claimName: postgresql-data-smartlab
+          restartPolicy: Never
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1

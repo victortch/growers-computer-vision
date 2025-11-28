@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgresql-backup-smartlab
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: pgsql-backup
+              image: postgres:17
+              env:
+                - name: PGHOST
+                  value: postgresql-smartlab.smartlab.svc.cluster.local
+                - name: PGUSER
+                  value: smartlab
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pw-postgresql
+                      key: PASSWORD
+                - name: PGDATABASE
+                  value: smartlabdb
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - pg_dump -h $PGHOST -U $PGUSER -F t $PGDATABASE > /backup/pgsql-backup-$(date +%Y-%m-%d).dump
+              volumeMounts:
+                - name: postgres-backup-smartlab
+                  mountPath: /backup
+          volumes:
+            - name: postgres-backup-smartlab
+              persistentVolumeClaim:
+                claimName: postgresql-backup-smartlab
+          restartPolicy: Never
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1

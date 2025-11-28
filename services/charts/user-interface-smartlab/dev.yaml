@@ -1,0 +1,21 @@
+name: user-interface-smartlab
+serviceName: user-interface-smartlab
+kubernetesClusterDomain: cluster.local
+smartlab:
+  ingressHost: test.smartlab.nasekomo.local
+  ports:
+  - port: 3000
+    protocol: TCP
+    targetPort: 3000
+  replicas: 1
+  type: ClusterIP
+  userInterfaceSmartlab:
+    env:
+      nextPublicSmartlabApi: https://test.smartlab.nasekomo.local
+      nextClusterSmartlabApi: http://backend-api-smartlab:8000
+      nodeEnv: production
+      port: "3000"
+    image:
+      repository: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/nsk-smartlab-dev-artifacts/user-interface
+      tag: r310.a4631e6
+    imagePullPolicy: Always

@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grower-counter-smartlab
+  namespace: grower-counter-smartlab
+  labels:
+    app: grower-counter-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grower-counter-smartlab
+  template:
+    metadata:
+      labels:
+        app: grower-counter-smartlab
+    spec:
+      volumes:
+        - name: image-data
+          persistentVolumeClaim:
+            claimName: image-data
+      containers:
+        - name: grower-counter-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/grower_counter_service:r65.61cc974
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: image-data
+              mountPath: "/images"
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_INPUT_TOPIC
+              value: "images"
+            - name: MQTT_OUTPUT_TOPIC
+              value: "grower_counter"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+          resources: { }
+      imagePullSecrets:
+        - name: gar-creds

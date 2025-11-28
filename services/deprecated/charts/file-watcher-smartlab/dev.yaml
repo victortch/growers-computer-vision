@@ -1,0 +1,20 @@
+fileWatcherSmartlab:
+  fileWatcherSmartlab:
+    env:
+      destinationLocation: /images
+      mqttAlarmTopic: alarm
+      mqttHostname: mosquitto-smartlab
+      mqttOutputTopic: images
+      mqttPort: "1883"
+      pathToWatch: /smartlab
+    image:
+      repository: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/file-watcher
+      tag: r63.b35b70f
+    imagePullPolicy: Always
+  ports:
+  - port: 1883
+    protocol: TCP
+    targetPort: 1883
+  replicas: 1
+  type: ClusterIP
+kubernetesClusterDomain: cluster.local

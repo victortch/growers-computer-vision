@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app: {{ .Values.name }}
+  {{- include "sts-images-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.stsImagesSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "sts-images-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "sts-images-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - args: {{- toYaml .Values.stsImagesSmartlab.stsImagesSmartlab.args | nindent 8 }}
+        env:
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: {{ quote .Values.stsImagesSmartlab.stsImagesSmartlab.env.googleApplicationCredentials
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.stsImagesSmartlab.stsImagesSmartlab.image.repository }}:{{ .Values.stsImagesSmartlab.stsImagesSmartlab.image.tag
+          | default .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.stsImagesSmartlab.stsImagesSmartlab.imagePullPolicy
+          }}
+        name: {{ .Values.name }}
+        resources: {}
+        volumeMounts:
+        - mountPath: /images
+          name: image-data
+        - mountPath: /secrets
+          name: sts-agent-creds
+          readOnly: true
+      restartPolicy: Always
+      volumes:
+      - name: image-data
+        persistentVolumeClaim:
+          claimName: image-data
+      - name: sts-agent-creds
+        secret:
+          secretName: smartlab-agent-access-key

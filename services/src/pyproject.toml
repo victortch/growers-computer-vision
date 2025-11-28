@@ -1,0 +1,127 @@
+# match black
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "ALL", # include all the rules, including new ones
+]
+ignore = [
+    #### formatter ignores
+    #### These are ignored since they conflict with the formatter. Most of them are already covered by formatter
+    #### Read: https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
+    "W191", # tab-indentation
+    "E111", # indentation-with-invalid-multiple
+    "E114", # intentation-with-invalid-multiple-comment
+    "E117", # over-indented
+    "D206", # indent-with-spaces
+    "D300", # triple-single-quotes
+    "Q000", # bad-quotes-inline-string
+    "Q001", # bad-quotes-multiline-string
+    "Q002", # bad-quotes-docstring
+    "Q003", # avoidable-escaped-quote
+    "COM812", # missing-trailing-comma
+    "COM819", # prohibited-trailing-comma
+    "ISC001", # single-line-implicit-string-concatenation
+    "ISC002", # multi-line-implicit-string-concatenation
+    #### modules
+    "DJ",  # django
+    "EXE", # flake8-executable
+    "T10", # debugger
+    "INP001", # Do not require explicit __init__.py
+    "PLR0402", # Do not require from style import to not interfere with mypy since gcloud packages are not using type checkers
+
+    #### specific rules
+    "E402",   # false positives for local imports
+    "E501",   # line too long
+    "TRY003", # external messages in exceptions are too verbose
+    "TD002",  # Todos need an author
+    "TD003",  # Todos need a ticket
+    "TRY300", # Force using else in try block. Exclude this since it should not matter
+    "G004",   # Allow f-string formatting since it is a lot more readable
+]
+# Allow fix for all enabled rules (when `--fix`) is provided.
+unfixable = ["B"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+# Like Black, use double quotes for strings.
+quote-style = "double"
+
+# Like Black, indent with spaces, rather than tabs.
+indent-style = "space"
+
+# Like Black, respect magic trailing commas.
+skip-magic-trailing-comma = false
+
+# Like Black, automatically detect the appropriate line ending.
+line-ending = "auto"
+
+# Enable auto-formatting of code examples in docstrings. Markdown,
+# reStructuredText code/literal blocks and doctests are all supported.
+#
+# This is currently disabled by default, but it is planned for this
+# to be opt-out in the future.
+docstring-code-format = true
+
+# Set the line length limit used when formatting code snippets in
+# docstrings.
+#
+# This only has an effect when the `docstring-code-format` setting is
+# enabled.
+docstring-code-line-length = "dynamic"
+
+[tool.ruff.lint.per-file-ignores]
+# Also ignore `E402` in all `__init__.py` files.
+"__init__.py" = ["D104"]
+"**/tests/**/*.py" = [
+    "S101", # asserts allowed in tests...
+    "ARG", # Unused function args -> fixtures nevertheless are functionally relevant...
+    "FBT", # Don't care about booleans as positional arguments in tests, e.g. via @pytest.mark.parametrize()
+    "S311", # Standard pseudo-random generators are not suitable for cryptographic purposes
+    "PLR0913", # Too many arguments should be fine
+]
+
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+ignore_missing_imports = true
+no_implicit_optional = true
+check_untyped_defs = true
+warn_return_any = true
+show_error_codes = true
+warn_unused_ignores = true
+pretty = true
+color_output = true
+exclude = ".venv"
+allow_redefinition = true
+warn_unreachable = true
+show_error_context = true
+
+[tool.pytest.ini_options]
+addopts = "--cov=src"
+
+[project]
+name = "nasekomo_smartlab_edge"
+version = "0.0.1"
+description = "Nasekomo SMARTLAB edge projects parent config"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+dev = ["ruff == 0.5.0",
+       "mypy == 1.10.1",
+       "pytest == 8.2.2",
+       "pytest-cov == 5.0.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

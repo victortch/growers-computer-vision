@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excel-writer-smartlab
+  labels:
+    app: excel-writer-smartlab
+  {{- include "excel-writer-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.excelWriterSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: excel-writer-smartlab
+    {{- include "excel-writer-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: excel-writer-smartlab
+      {{- include "excel-writer-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: MQTT_HOSTNAME
+          value: {{ quote .Values.excelWriterSmartlab.excelWriterSmartlab.env.mqttHostname
+            }}
+        - name: MQTT_PORT
+          value: {{ quote .Values.excelWriterSmartlab.excelWriterSmartlab.env.mqttPort
+            }}
+        - name: MQTT_INPUT_TOPIC
+          value: {{ quote .Values.excelWriterSmartlab.excelWriterSmartlab.env.mqttInputTopic
+            }}
+        - name: MQTT_ALARM_TOPIC
+          value: {{ quote .Values.excelWriterSmartlab.excelWriterSmartlab.env.mqttAlarmTopic
+            }}
+        - name: DESTINATION_LOCATION
+          value: {{ quote .Values.excelWriterSmartlab.excelWriterSmartlab.env.destinationLocation
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.excelWriterSmartlab.excelWriterSmartlab.image.repository }}:{{
+          .Values.excelWriterSmartlab.excelWriterSmartlab.image.tag | default .Chart.AppVersion
+          }}
+        imagePullPolicy: {{ .Values.excelWriterSmartlab.excelWriterSmartlab.imagePullPolicy
+          }}
+        name: excel-writer-smartlab
+        resources: {}
+        volumeMounts:
+        - mountPath: /smartlab
+          name: smartlab-images
+      imagePullSecrets:
+      - name: gar-creds
+      volumes:
+      - hostPath:
+          path: /mnt/share/smartlab
+        name: smartlab-images

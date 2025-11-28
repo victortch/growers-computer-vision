@@ -1,0 +1,24 @@
+name: backend-api-smartlab
+backendApiSmartlab:
+  backendApiSmartlab:
+    env:
+      dbHostname: postgresql-smartlab
+      dbName: smartlabdb
+      dbUser: smartlab
+      fileStorage: /images
+      mqttAlarmTopic: alarm
+      mqttHostname: mosquitto-smartlab
+      mqttInputTopic: grower_counter
+      mqttOutputTopic: images
+      mqttPort: "1883"
+    image:
+      repository: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/backend-api
+      tag: r311.edc30c1
+    imagePullPolicy: Always
+  ports:
+  - port: 8000
+    protocol: TCP
+    targetPort: 8000
+  replicas: 1
+  type: ClusterIP
+kubernetesClusterDomain: cluster.local

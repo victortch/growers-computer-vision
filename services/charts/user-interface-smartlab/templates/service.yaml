@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.name }}
+  labels:
+  {{- include "user-interface-smartlab.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.smartlab.type }}
+  selector:
+    app: {{ .Values.name }}
+  {{- include "user-interface-smartlab.selectorLabels" . | nindent 4 }}
+  ports:
+	{{- .Values.smartlab.ports | toYaml | nindent 2 }}

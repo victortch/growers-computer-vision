@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-interface-smartlab
+  labels:
+    app: user-interface-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-interface-smartlab
+  template:
+    metadata:
+      labels:
+        app: user-interface-smartlab
+    spec:
+      containers:
+        - name: user-interface-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/user-interface:r248.72ea070
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: NEXT_PUBLIC_SMARTLAB_API
+              value: "https://test.smartlab.nasekomo.local"
+            - name: NEXT_CLUSTER_SMARTLAB_API
+              value: "http://backend-api-smartlab:8000"
+      imagePullSecrets:
+        - name: gar-creds

@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app: {{ .Values.name }}
+  {{- include "grower-weights-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.growerWeightsSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "grower-weights-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "grower-weights-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: MQTT_HOSTNAME
+          value: {{ quote .Values.growerWeightsSmartlab.growerWeightsSmartlab.env.mqttHostname
+            }}
+        - name: MQTT_PORT
+          value: {{ quote .Values.growerWeightsSmartlab.growerWeightsSmartlab.env.mqttPort
+            }}
+        - name: MQTT_INPUT_TOPIC
+          value: {{ quote .Values.growerWeightsSmartlab.growerWeightsSmartlab.env.mqttInputTopic
+            }}
+        - name: MQTT_OUTPUT_TOPIC
+          value: {{ quote .Values.growerWeightsSmartlab.growerWeightsSmartlab.env.mqttOutputTopic
+            }}
+        - name: MQTT_ALARM_TOPIC
+          value: {{ quote .Values.growerWeightsSmartlab.growerWeightsSmartlab.env.mqttAlarmTopic
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.growerWeightsSmartlab.growerWeightsSmartlab.image.repository
+          }}:{{ .Values.growerWeightsSmartlab.growerWeightsSmartlab.image.tag | default
+          .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.growerWeightsSmartlab.growerWeightsSmartlab.imagePullPolicy
+          }}
+        name: {{ .Values.name }}
+        resources: {}
+        volumeMounts:
+        - mountPath: /images
+          name: image-data
+      imagePullSecrets:
+      - name: gar-creds
+      volumes:
+      - name: image-data
+        persistentVolumeClaim:
+          claimName: image-data

@@ -1,0 +1,20 @@
+name: grower-weights-smartlab
+growerWeightsSmartlab:
+  growerWeightsSmartlab:
+    env:
+      mqttAlarmTopic: alarm
+      mqttHostname: mosquitto-smartlab
+      mqttInputTopic: grower_counter
+      mqttOutputTopic: grower_weights
+      mqttPort: "1883"
+    image:
+      repository:  europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/nsk-smartlab-dev-artifacts/grower_weights_service
+      tag: r313.4081e3e
+    imagePullPolicy: Always
+  ports:
+  - port: 1883
+    protocol: TCP
+    targetPort: 1883
+  replicas: 1
+  type: ClusterIP
+kubernetesClusterDomain: cluster.local

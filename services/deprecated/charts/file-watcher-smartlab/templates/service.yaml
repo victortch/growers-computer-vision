@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: file-watcher-smartlab
+  labels:
+    app: file-watcher-smartlab
+  {{- include "file-watcher-smartlab.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.fileWatcherSmartlab.type }}
+  selector:
+    app: file-watcher-smartlab
+  {{- include "file-watcher-smartlab.selectorLabels" . | nindent 4 }}
+  ports:
+	{{- .Values.fileWatcherSmartlab.ports | toYaml | nindent 2 }}

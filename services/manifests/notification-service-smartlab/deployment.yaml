@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service-smartlab
+  namespace: notification-service-smartlab
+  labels:
+    app: notification-service-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service-smartlab
+  template:
+    metadata:
+      labels:
+        app: notification-service-smartlab
+    spec:
+      containers:
+        - name: notification-service-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/notification_service_smartlab:r70.cfa657f
+          imagePullPolicy: Always
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_OUTPUT_TOPIC
+              value: "alarm"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+            # Set GOOGLE_APPLICATION_CREDENTIALS to point to the service account key file
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /secrets/nsk-dev-smartlab.json
+          volumeMounts:
+            - name: sa-creds
+              mountPath: /secrets
+              readOnly: true
+          resources: { }
+      volumes:
+        - name: sa-creds
+          secret:
+            secretName: smartlab-agent-access-key
+      imagePullSecrets:
+        - name: gar-creds

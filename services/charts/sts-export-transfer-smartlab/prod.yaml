@@ -1,0 +1,17 @@
+name: sts-export-transfer-smartlab
+kubernetesClusterDomain: cluster.local
+stsExportTransferSmartlab:
+  replicas: 1
+  stsExportTransferSmartlab:
+    args:
+    - --project-id=nsk-dev-smartlab-pbpd
+    - --creds-file=/secrets/nsk-dev-smartlab.json
+    - --agent-pool=prod-smartlab-data-export-pool
+    - --hostname=smartlab-prod
+    - --agent-id-prefix=prod-export
+    env:
+      googleApplicationCredentials: /secrets/nsk-dev-smartlab.json
+    image:
+      repository: gcr.io/cloud-ingest/tsop-agent
+      tag: latest
+    imagePullPolicy: IfNotPresent

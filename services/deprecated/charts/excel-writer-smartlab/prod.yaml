@@ -1,0 +1,19 @@
+excelWriterSmartlab:
+  excelWriterSmartlab:
+    env:
+      destinationLocation: /smartlab
+      mqttAlarmTopic: alarm
+      mqttHostname: mosquitto-smartlab
+      mqttInputTopic: grower_counter
+      mqttPort: "1883"
+    image:
+      repository: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/excel-writer-smartlab
+      tag: r57.c37afa4
+    imagePullPolicy: Always
+  ports:
+  - port: 1883
+    protocol: TCP
+    targetPort: 1883
+  replicas: 1
+  type: ClusterIP
+kubernetesClusterDomain: cluster.local

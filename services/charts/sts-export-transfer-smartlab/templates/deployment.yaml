@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app: {{ .Values.name }}
+  {{- include "sts-export-transfer-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.stsExportTransferSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "sts-export-transfer-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "sts-export-transfer-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - args: {{- toYaml .Values.stsExportTransferSmartlab.stsExportTransferSmartlab.args | nindent 8 }}
+        env:
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: {{ quote .Values.stsExportTransferSmartlab.stsExportTransferSmartlab.env.googleApplicationCredentials
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.stsExportTransferSmartlab.stsExportTransferSmartlab.image.repository }}:{{ .Values.stsExportTransferSmartlab.stsExportTransferSmartlab.image.tag
+          | default .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.stsExportTransferSmartlab.stsExportTransferSmartlab.imagePullPolicy
+          }}
+        name: {{ .Values.name }}
+        resources: {}
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/backup/exports
+          name: postgresql-export-smartlab
+        - mountPath: /secrets
+          name: sts-agent-creds
+          readOnly: true
+      restartPolicy: Always
+      volumes:
+          - name: postgresql-export-smartlab
+            persistentVolumeClaim:
+              claimName: postgresql-export-smartlab
+          - name: sts-agent-creds
+            secret:
+              secretName: smartlab-agent-access-key

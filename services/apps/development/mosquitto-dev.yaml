@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mosquitto-smartlab-dev
+  namespace: argocd
+  # annotations:
+  #   argocd-image-updater.argoproj.io/image-list: staging=europe-west4-docker.pkg.dev/cylindo-shared-co6t/gke-apps/taskrunner-dashboard
+  #   argocd-image-updater.argoproj.io/staging.update-strategy: newest-build
+  #   argocd-image-updater.argoproj.io/staging.allow-tags: regexp:^staging-[a-f0-9]{7}$
+    # argocd-image-updater.argoproj.io/write-back-method: git:secret:argocd/repo-471245823
+    # argocd.argoproj.io/manifest-generate-paths: /content-server
+    # argocd-image-updater.argoproj.io/staging.force-update: 'true'
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec: 
+  project: smartlab-dev
+  source:
+    # repoURL: https://github.com/nasekomo/nsk-edge.git
+    repoURL: git@github.com:nasekomo/nsk-smartlab-edge.git
+    targetRevision: main
+    path: services/charts/mosquitto-smartlab
+    # path: services/manifests/mosquitto
+    helm:
+      parameters:
+        - name: image.tag
+          value: latest
+      valueFiles:
+        - dev.yaml
+  destination:
+    server: https://78.128.35.108:6445
+    namespace: smartlab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - Validate=true
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true  

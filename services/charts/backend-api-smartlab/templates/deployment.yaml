@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app: {{ .Values.name }}
+  {{- include "backend-api-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.backendApiSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "backend-api-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "backend-api-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: MQTT_HOSTNAME
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.mqttHostname
+            }}
+        - name: MQTT_PORT
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.mqttPort }}
+        - name: MQTT_INPUT_TOPIC
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.mqttInputTopic
+            }}
+        - name: MQTT_OUTPUT_TOPIC
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.mqttOutputTopic
+            }}
+        - name: MQTT_ALARM_TOPIC
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.mqttAlarmTopic
+            }}
+        - name: DB_HOSTNAME
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.dbHostname
+            }}
+        - name: DB_USER
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.dbUser }}
+        - name: DB_NAME
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.dbName }}
+        - name: FILE_STORAGE
+          value: {{ quote .Values.backendApiSmartlab.backendApiSmartlab.env.fileStorage
+            }}
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: PASSWORD
+              name: pw-postgresql
+        - name: MS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              key: MS_SECRET_KEY
+              name: auth-secret
+        - name: MS_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              key: MS_CLIENT_ID
+              name: auth-secret
+        - name: MS_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: MS_CLIENT_SECRET
+              name: auth-secret
+        - name: MS_TENANT
+          valueFrom:
+            secretKeyRef:
+              key: MS_TENANT
+              name: auth-secret
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.backendApiSmartlab.backendApiSmartlab.image.repository }}:{{
+          .Values.backendApiSmartlab.backendApiSmartlab.image.tag | default .Chart.AppVersion
+          }}
+        imagePullPolicy: {{ .Values.backendApiSmartlab.backendApiSmartlab.imagePullPolicy
+          }}
+        name: {{ .Values.name }}
+        resources: {}
+        volumeMounts:
+        - mountPath: /images
+          name: image-data
+      imagePullSecrets:
+      - name: gar-creds
+      volumes:
+      - name: image-data
+        persistentVolumeClaim:
+          claimName: image-data

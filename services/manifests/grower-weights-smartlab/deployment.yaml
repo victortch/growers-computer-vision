@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grower-weights-smartlab
+  namespace: grower-weights-smartlab
+  labels:
+    app: grower-weights-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grower-weights-smartlab
+  template:
+    metadata:
+      labels:
+        app: grower-weights-smartlab
+    spec:
+      volumes:
+        - name: image-data
+          persistentVolumeClaim:
+            claimName: image-data
+      containers:
+        - name: grower-weights-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/grower_weights_service:r65.61cc974
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: image-data
+              mountPath: "/images"
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_INPUT_TOPIC
+              value: "grower_counter"
+            - name: MQTT_OUTPUT_TOPIC
+              value: "grower_weights"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+          resources: { }
+      imagePullSecrets:
+        - name: gar-creds

@@ -1,0 +1,23 @@
+[project]
+name = "excel-writer"
+version = "0.0.1"
+authors = [
+    { name = "Pavel Lyutov", email = "pavel.lyutob@1crew.com" },
+]
+description = "MQTT to Excel service"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    'paho-mqtt~=2.1.0',
+    'python-dotenv~=1.0.0',
+    'pandas==2.2.3',
+    'openpyxl==3.1.2'
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

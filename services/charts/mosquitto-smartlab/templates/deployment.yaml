@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+  {{- include "mosquitto-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.smartlab.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+    {{- include "mosquitto-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      {{- include "mosquitto-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.smartlab.mosquittoSmartlab.image.repository }}:{{ .Values.smartlab.mosquittoSmartlab.image.tag
+          | default .Chart.AppVersion }}
+        imagePullPolicy: {{ .Values.smartlab.mosquittoSmartlab.imagePullPolicy }}
+        name: mosquitto-smartlab
+        ports:
+        - containerPort: 1883
+          protocol: TCP
+        resources: {}
+        volumeMounts:
+        - mountPath: /mosquitto/config/
+          name: config
+        - mountPath: /mosquitto/data
+          name: data
+        - mountPath: /mosquitto/log
+          name: log
+      restartPolicy: Always
+      volumes:
+      - configMap:
+          name: mosquitto-config
+        name: config
+      - name: data
+        persistentVolumeClaim:
+          claimName: mosquitto-data
+      - name: log

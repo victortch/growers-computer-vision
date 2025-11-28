@@ -1,0 +1,114 @@
+# Basic config
+set windows-shell := ["sh.exe", "-c"]
+PYTHON := if os() == "windows" { "py" } else { "python3" }
+
+# Python version check
+EXPECTED_PYTHON_VERSION := "3.12"
+CURRENT_PYTHON_VERSION := if os() == "windows" { `py --version` } else { `python3 --version` }
+PYTHON_VALIDATION_REGEX := EXPECTED_PYTHON_VERSION + '.+'
+IS_CORRECT_PYTHON_VERSION := if CURRENT_PYTHON_VERSION =~ PYTHON_VALIDATION_REGEX {"true"} else {"false"}
+
+DOCKER_RUNNING := `docker info &> /dev/null; echo $?`
+GCLOUD_INSTALLED := `gcloud --version &> /dev/null; echo $?`
+
+# Directories
+VENV := invocation_directory() + '/.venv'
+VENV_BIN := invocation_directory() + if os() == "windows" {'/.venv/Scripts'} else {'/.venv/bin'}
+SOURCE_DIR := invocation_directory() + '/src'
+TERRAFORM_DIR := invocation_directory() + '/tf'
+REQUIREMENTS_DIR := invocation_directory() + '/requirements'
+DEV_DEPENDENCIES_LOCATION := justfile_directory()
+BUILD_DIR := invocation_directory() + '/build'
+
+# Constants
+REQUIREMENTS_FILE_NAME := "requirements.txt"
+REQUIREMENTS_DEV_FILE_NAME := "requirements-dev.txt"
+PIPTOOLS_VERSION := "7.4.0"
+
+@default:
+  just --list --list-heading '====================\n Parent recipes available: \n'
+
+initenv:
+  @echo 'Creating virtual environment!'
+  mkdir -p {{REQUIREMENTS_DIR}}
+  @{{PYTHON}} -m venv "{{VENV}}"
+
+@_check_python_version:
+  echo {{ if IS_CORRECT_PYTHON_VERSION == "true" { "Initializing.." } else { "Incorrect Python version " + CURRENT_PYTHON_VERSION + "! Expected: " + EXPECTED_PYTHON_VERSION } }}
+  echo {{ if IS_CORRECT_PYTHON_VERSION == "true" {""} else {error("")} }}
+
+
+init: _check_python_version initenv
+  @echo "Installing pip tools.."
+  "{{VENV_BIN}}/pip" install "pip-tools=={{PIPTOOLS_VERSION}}"
+  @echo "Generating {{REQUIREMENTS_FILE_NAME}}"
+  "{{VENV_BIN}}/pip-compile" -o "{{REQUIREMENTS_DIR}}/{{REQUIREMENTS_FILE_NAME}}" "{{invocation_directory()}}/pyproject.toml" --strip-extras
+  @echo "Generating {{REQUIREMENTS_DEV_FILE_NAME}}"
+  "{{VENV_BIN}}/pip-compile" --extra dev -o "{{REQUIREMENTS_DIR}}/{{REQUIREMENTS_DEV_FILE_NAME}}" "{{DEV_DEPENDENCIES_LOCATION}}/pyproject.toml" --strip-extras
+  @echo "Synchronizing environment with {{REQUIREMENTS_DEV_FILE_NAME}}"
+  "{{VENV_BIN}}/pip-sync" "{{REQUIREMENTS_DIR}}/{{REQUIREMENTS_DEV_FILE_NAME}}" "{{REQUIREMENTS_DIR}}/{{REQUIREMENTS_FILE_NAME}}"
+  @echo "Environment initiated  ✅"
+
+
+
+@check:
+  "{{VENV_BIN}}/ruff" check .
+  echo "linting: OK ✅"
+
+@fix:
+  "{{VENV_BIN}}/ruff" check . --fix
+  echo "Fixing: OK ✅"
+
+@format:
+  "{{VENV_BIN}}/ruff" format .
+  echo "formatting: OK ✅"
+
+@test:
+  "{{VENV_BIN}}/pytest" . --cov-config "{{DEV_DEPENDENCIES_LOCATION}}/pyproject.toml"
+  echo "tests: OK ✅"
+
+@typecheck:
+  "{{VENV_BIN}}/mypy" . --config-file "{{DEV_DEPENDENCIES_LOCATION}}/pyproject.toml"
+  echo "tests: OK ✅"
+
+@lint:
+  just format
+  just check
+  just typecheck
+
+@clean:
+  echo "Removing virtual environment..."
+  rm -rf "{{VENV}}"
+  echo "Removing requirements folder..."
+  rm -rf "{{REQUIREMENTS_DIR}}"
+  echo "Removing build folder..."
+  rm -rf "{{BUILD_DIR}}"
+  echo "Removing local deps folder..."
+  rm -rf "{{SOURCE_DIR}}"/local_*
+  echo "Environment cleaned ✅"
+
+# Removing the error message since the check returns positive status code if there are changes which causes just to return non-zero and throw an error
+[doc]
+[no-exit-message]
+@changed:
+  #!/usr/bin/env bash
+  # Checks the current branch for changes
+  if [[ $(git branch --show-current) == "main" ]]; then
+    git diff --quiet main~1 main -- .;
+  else
+    git diff --quiet HEAD main -- .;
+  fi
+
+@deploy ENVIRONMENT="development":
+  just _terraform_setup {{ENVIRONMENT}}
+  cd "{{TERRAFORM_DIR}}" && terraform apply -auto-approve -var-file "{{ENVIRONMENT}}.tfvars"
+
+
+@check_docker_is_running:
+  # Utility to check if Docker is up and running
+  echo {{ if DOCKER_RUNNING == "0" {"Docker found!"} else {error("Docker is required for this command. Please run Docker and try again.")} }}
+
+
+@check_gcloud_is_installed:
+  # Utility to check if gcloud cli is installed
+  echo {{ if GCLOUD_INSTALLED == "0" {"GCloud found!"} else {error("Gcloud CLI is required for this command. Please install and try again.")} }}

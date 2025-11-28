@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: file-watcher-smartlab
+  namespace: file-watcher-smartlab
+  labels:
+    app: file-watcher-smartlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: file-watcher-smartlab
+  template:
+    metadata:
+      labels:
+        app: file-watcher-smartlab
+    spec:
+      volumes:
+        - name: image-data
+          persistentVolumeClaim:
+            claimName: image-data
+        - name: smartlab-images
+          hostPath:
+            path: /mnt/share/smartlab
+      containers:
+        - name: file-watcher-smartlab
+          image: europe-west3-docker.pkg.dev/nsk-dev-multi-ops-n-0sty/gcf-artifacts/file-watcher:r63.b35b70f
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: image-data
+              mountPath: "/images"
+            - name: smartlab-images
+              mountPath: "/smartlab"
+          env:
+            - name: MQTT_HOSTNAME
+              value: "mosquitto-smartlab"
+            - name: MQTT_PORT
+              value: "1883"
+            - name: MQTT_OUTPUT_TOPIC
+              value: "images"
+            - name: MQTT_ALARM_TOPIC
+              value: "alarm"
+            - name: DESTINATION_LOCATION
+              value: "/images"
+            - name: PATH_TO_WATCH
+              value: "/smartlab"
+          resources: { }
+      imagePullSecrets:
+        - name: gar-creds

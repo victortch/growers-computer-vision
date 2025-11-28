@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: file-watcher-smartlab
+  labels:
+    app: file-watcher-smartlab
+  {{- include "file-watcher-smartlab.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.fileWatcherSmartlab.replicas }}
+  selector:
+    matchLabels:
+      app: file-watcher-smartlab
+    {{- include "file-watcher-smartlab.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: file-watcher-smartlab
+      {{- include "file-watcher-smartlab.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - env:
+        - name: MQTT_HOSTNAME
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.mqttHostname
+            }}
+        - name: MQTT_PORT
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.mqttPort
+            }}
+        - name: MQTT_OUTPUT_TOPIC
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.mqttOutputTopic
+            }}
+        - name: MQTT_ALARM_TOPIC
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.mqttAlarmTopic
+            }}
+        - name: DESTINATION_LOCATION
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.destinationLocation
+            }}
+        - name: PATH_TO_WATCH
+          value: {{ quote .Values.fileWatcherSmartlab.fileWatcherSmartlab.env.pathToWatch
+            }}
+        - name: KUBERNETES_CLUSTER_DOMAIN
+          value: {{ quote .Values.kubernetesClusterDomain }}
+        image: {{ .Values.fileWatcherSmartlab.fileWatcherSmartlab.image.repository }}:{{
+          .Values.fileWatcherSmartlab.fileWatcherSmartlab.image.tag | default .Chart.AppVersion
+          }}
+        imagePullPolicy: {{ .Values.fileWatcherSmartlab.fileWatcherSmartlab.imagePullPolicy
+          }}
+        name: file-watcher-smartlab
+        resources: {}
+        volumeMounts:
+        - mountPath: /images
+          name: image-data
+        - mountPath: /smartlab
+          name: smartlab-images
+      imagePullSecrets:
+      - name: gar-creds
+      volumes:
+      - name: image-data
+        persistentVolumeClaim:
+          claimName: image-data
+      - hostPath:
+          path: /mnt/share/smartlab
+        name: smartlab-images

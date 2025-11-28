@@ -1,0 +1,17 @@
+name: sts-images-smartlab
+kubernetesClusterDomain: cluster.local
+stsImagesSmartlab:
+  replicas: 1
+  stsImagesSmartlab:
+    args:
+    - --project-id=nsk-dev-smartlab-pbpd
+    - --creds-file=/secrets/nsk-dev-smartlab.json
+    - --agent-pool=smart_lab_agent_pool
+    - --hostname=smartlab-prod
+    - --agent-id-prefix=images
+    env:
+      googleApplicationCredentials: /secrets/nsk-dev-smartlab.json
+    image:
+      repository: gcr.io/cloud-ingest/tsop-agent
+      tag: latest
+    imagePullPolicy: IfNotPresent
